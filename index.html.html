@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FX Live • Excel Currency Converter</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            excel: {
+              50: '#eefaf3',
+              100: '#d5f2e1',
+              500: '#107C41',
+              600: '#0d6836',
+              700: '#0a522b',
+              800: '#083f22',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Subtle custom scrollbars for narrow Task Pane feel */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.7); }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .live-dot { animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+
+    @keyframes spin-once {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once { animation: spin-once 0.55s ease-out; }
+    .swap-rotate { transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+    .swap-rotate.rotated { transform: rotate(180deg); }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200">
+
+  <!-- Toast Notification Container (replaces alert()) -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[calc(100%-2rem)] max-w-sm"></div>
+
+  <!-- App Shell -->
+  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-200 dark:border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-excel-500 text-white flex items-center justify-center shadow-sm shadow-excel-500/30 shrink-0">
+          <!-- Simple Excel-inspired grid + FX icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M9 3v18" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight leading-tight">FX Live Converter</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="officeBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-excel-50 text-excel-600 dark:bg-excel-500/15 dark:text-emerald-300 border border-excel-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-excel-500 live-dot"></span>
+              <span id="officeBadgeText">Excel Add-in Ready (Office.js)</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- View Hint / Mode Indicator -->
+        <button id="refreshBtn" title="Refresh live rates" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm">
+          <svg id="refreshIcon" class="w-3.5 h-3.5 text-excel-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span class="hidden sm:inline">Refresh</span>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button id="themeToggle" title="Toggle Light/Dark Mode" class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm">
+          <!-- Sun Icon -->
+          <svg id="sunIcon" class="w-4 h-4 text-amber-500 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <!-- Moon Icon -->
+          <svg id="moonIcon" class="w-4 h-4 text-slate-600 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Responsive Grid (stacks cleanly in narrow Task Pane, side-by-side on desktop) -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- Left Column: Task Pane Core Converter -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Converter Card -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
+          <!-- Status Row -->
+          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-3">
+            <div class="flex items-center gap-1.5">
+              <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span id="sourceLabel">Live API • open.er-api.com</span>
+            </div>
+            <span id="lastUpdated">Updating...</span>
+          </div>
+
+          <!-- Amount Input -->
+          <div class="mb-3">
+            <label for="amountInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Amount</label>
+            <div class="relative">
+              <span id="fromSymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 select-none">$</span>
+              <input
+                id="amountInput"
+                type="number"
+                inputmode="decimal"
+                step="any"
+                min="0"
+                value="100"
+                class="w-full pl-9 pr-4 py-2.5 text-lg font-bold rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 transition-all"
+              />
+            </div>
+          </div>
+
+          <!-- Currency Selectors + Swap -->
+          <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 mb-4">
+            <div>
+              <label for="fromCurrency" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">From</label>
+              <select id="fromCurrency" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 cursor-pointer"></select>
+            </div>
+
+            <button id="swapBtn" title="Swap currencies" class="swap-rotate mb-0.5 w-10 h-10 rounded-xl bg-excel-50 dark:bg-excel-500/15 text-excel-600 dark:text-emerald-300 border border-excel-500/20 hover:bg-excel-100 dark:hover:bg-excel-500/25 flex items-center justify-center transition-colors shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+              </svg>
+            </button>
+
+            <div>
+              <label for="toCurrency" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">To</label>
+              <select id="toCurrency" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 cursor-pointer"></select>
+            </div>
+          </div>
+
+          <!-- Converted Result Banner -->
+          <div class="rounded-xl bg-gradient-to-br from-excel-50 to-emerald-50/40 dark:from-excel-500/15 dark:to-slate-800/60 border border-excel-500/20 p-4 mb-4">
+            <div class="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1" id="resultSubtitle">100 USD =</div>
+            <div class="flex items-baseline justify-between gap-2 flex-wrap">
+              <div id="resultValue" class="text-2xl sm:text-3xl font-bold tracking-tight text-excel-700 dark:text-emerald-300 font-mono break-all">--</div>
+              <span id="resultCode" class="text-sm font-semibold text-excel-600 dark:text-emerald-400">PKR</span>
+            </div>
+            <div class="mt-2.5 pt-2.5 border-t border-excel-500/15 flex flex-col gap-1 text-[11px] font-mono text-slate-600 dark:text-slate-300">
+              <div class="flex justify-between">
+                <span>Rate:</span>
+                <span id="rateLine">1 USD = -- PKR</span>
+              </div>
+              <div class="flex justify-between text-slate-500 dark:text-slate-400">
+                <span>Inverse:</span>
+                <span id="inverseLine">1 PKR = -- USD</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Excel Action Buttons -->
+          <div class="flex flex-col gap-2">
+            <button id="insertCellBtn" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-excel-500 hover:bg-excel-600 active:scale-[0.99] text-white text-sm font-semibold shadow-sm shadow-excel-500/25 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              Insert to Active Cell (<span id="activeCellLabel" class="font-mono">A1</span>)
+            </button>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button id="insertTableBtn" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors border border-slate-200 dark:border-slate-700">
+                <svg class="w-3.5 h-3.5 text-excel-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Insert Table
+              </button>
+
+              <button id="copyFormulaBtn" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors border border-slate-200 dark:border-slate-700">
+                <svg class="w-3.5 h-3.5 text-excel-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copy Formula
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Popular Rates Relative to Base -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Live Rates vs 1 <span id="popularBaseLabel" class="text-excel-600 dark:text-emerald-400">USD</span>
+            </h2>
+            <span class="text-[10px] text-slate-400">Tap row to select</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-left text-slate-400 border-b border-slate-100 dark:border-slate-800">
+                  <th class="pb-2 font-medium">Currency</th>
+                  <th class="pb-2 font-medium text-right">Rate</th>
+                  <th class="pb-2 font-medium text-right">Converted</th>
+                </tr>
+              </thead>
+              <tbody id="popularTableBody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Simulated Excel Sheet + Conversion History -->
+      <section class="lg:col-span-7 flex flex-col gap-4">
+        <!-- Mini Excel Grid Simulator -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <!-- Mock Excel Ribbon / Formula Bar -->
+          <div class="bg-excel-500 text-white px-4 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold tracking-wide">Sheet1 • Live Excel Preview</span>
+              <span class="hidden sm:inline-block text-[10px] px-1.5 py-0.5 rounded bg-white/15 font-medium">Interactive Simulator</span>
+            </div>
+            <button id="clearSheetBtn" class="text-[11px] font-medium px-2 py-1 rounded bg-white/15 hover:bg-white/25 transition-colors">Clear Grid</button>
+          </div>
+
+          <!-- Formula Bar -->
+          <div class="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-xs">
+            <div id="formulaCellAddress" class="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono font-semibold text-slate-700 dark:text-slate-200 min-w-[42px] text-center">A1</div>
+            <div class="text-slate-400 font-serif italic font-bold px-1 select-none">fx</div>
+            <div id="formulaBarContent" class="flex-1 px-2.5 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono text-slate-700 dark:text-emerald-300 truncate min-h-[26px]">
+              &nbsp;
+            </div>
+          </div>
+
+          <!-- Spreadsheet Grid -->
+          <div class="overflow-x-auto">
+            <table id="excelGrid" class="w-full border-collapse text-xs font-mono">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800/70 text-slate-500 dark:text-slate-400">
+                  <th class="w-9 border-b border-r border-slate-200 dark:border-slate-700 py-1.5"></th>
+                  <th class="border-b border-r border-slate-200 dark:border-slate-700 py-1.5 font-semibold min-w-[110px]">A</th>
+                  <th class="border-b border-r border-slate-200 dark:border-slate-700 py-1.5 font-semibold min-w-[110px]">B</th>
+                  <th class="border-b border-r border-slate-200 dark:border-slate-700 py-1.5 font-semibold min-w-[120px]">C</th>
+                  <th class="border-b border-slate-200 dark:border-slate-700 py-1.5 font-semibold min-w-[110px]">D</th>
+                </tr>
+              </thead>
+              <tbody id="excelGridBody"></tbody>
+            </table>
+          </div>
+          <div class="px-3.5 py-2 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Click any cell to set active target, then press <strong>Insert</strong>.</span>
+            <span class="font-mono text-excel-600 dark:text-emerald-400">Office.js Ready</span>
+          </div>
+        </div>
+
+        <!-- Conversion History -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Recent Conversions</h2>
+            <button id="clearHistoryBtn" class="text-[11px] font-medium text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 transition-colors">Clear history</button>
+          </div>
+          <ul id="historyList" class="divide-y divide-slate-100 dark:divide-slate-800 max-h-60 overflow-y-auto">
+            <li class="py-6 text-center text-xs text-slate-400">Conversions you insert or log will appear here.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ---------------------------------------------------------
+    // 1. Currency Metadata & Offline Fallback Rates (vs USD)
+    // ---------------------------------------------------------
+    const CURRENCIES = [
+      { code: 'USD', name: 'US Dollar', symbol: '$', flag: '🇺🇸' },
+      { code: 'PKR', name: 'Pakistani Rupee', symbol: 'Rs', flag: '🇵🇰' },
+      { code: 'SAR', name: 'Saudi Riyal', symbol: '﷼', flag: '🇸🇦' },
+      { code: 'AED', name: 'UAE Dirham', symbol: 'د.إ', flag: '🇦🇪' },
+      { code: 'EUR', name: 'Euro', symbol: '€', flag: '🇪🇺' },
+      { code: 'GBP', name: 'British Pound', symbol: '£', flag: '🇬🇧' },
+      { code: 'INR', name: 'Indian Rupee', symbol: '₹', flag: '🇮🇳' },
+      { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$', flag: '🇨🇦' },
+      { code: 'AUD', name: 'Australian Dollar', symbol: 'A$', flag: '🇦🇺' },
+      { code: 'JPY', name: 'Japanese Yen', symbol: '¥', flag: '🇯🇵' },
+      { code: 'CNY', name: 'Chinese Yuan', symbol: '¥', flag: '🇨🇳' },
+      { code: 'TRY', name: 'Turkish Lira', symbol: '₺', flag: '🇹🇷' }
+    ];
+
+    const POPULAR_CODES = ['EUR', 'GBP', 'AED', 'SAR', 'PKR', 'INR', 'JPY', 'CAD'];
+
+    const FALLBACK_USD_RATES = {
+      USD: 1,
+      PKR: 276.68,
+      SAR: 3.75,
+      AED: 3.6725,
+      EUR: 0.9364,
+      GBP: 0.7828,
+      INR: 84.50,
+      CAD: 1.40,
+      AUD: 1.54,
+      JPY: 155.20,
+      CNY: 7.25,
+      TRY: 34.80
+    };
+
+    // ---------------------------------------------------------
+    // 2. App State & DOM References
+    // ---------------------------------------------------------
+    const COLS = ['A', 'B', 'C', 'D'];
+    const ROWS = 8;
+
+    const state = {
+      from: 'SAR',
+      to: 'PKR',
+      amount: 100,
+      rates: { ...FALLBACK_USD_RATES },
+      isFallback: false,
+      lastUpdated: null,
+      activeCell: { col: 0, row: 0 },
+      grid: {},
+      history: [],
+      inExcelHost: false
+    };
+
+    const el = {
+      toastContainer: document.getElementById('toastContainer'),
+      officeBadgeText: document.getElementById('officeBadgeText'),
+      refreshBtn: document.getElementById('refreshBtn'),
+      refreshIcon: document.getElementById('refreshIcon'),
+      themeToggle: document.getElementById('themeToggle'),
+      statusDot: document.getElementById('statusDot'),
+      sourceLabel: document.getElementById('sourceLabel'),
+      lastUpdated: document.getElementById('lastUpdated'),
+      fromSymbol: document.getElementById('fromSymbol'),
+      amountInput: document.getElementById('amountInput'),
+      fromSelect: document.getElementById('fromCurrency'),
+      toSelect: document.getElementById('toCurrency'),
+      swapBtn: document.getElementById('swapBtn'),
+      resultSubtitle: document.getElementById('resultSubtitle'),
+      resultValue: document.getElementById('resultValue'),
+      resultCode: document.getElementById('resultCode'),
+      rateLine: document.getElementById('rateLine'),
+      inverseLine: document.getElementById('inverseLine'),
+      insertCellBtn: document.getElementById('insertCellBtn'),
+      activeCellLabel: document.getElementById('activeCellLabel'),
+      insertTableBtn: document.getElementById('insertTableBtn'),
+      copyFormulaBtn: document.getElementById('copyFormulaBtn'),
+      popularBaseLabel: document.getElementById('popularBaseLabel'),
+      popularTableBody: document.getElementById('popularTableBody'),
+      clearSheetBtn: document.getElementById('clearSheetBtn'),
+      formulaCellAddress: document.getElementById('formulaCellAddress'),
+      formulaBarContent: document.getElementById('formulaBarContent'),
+      excelGridBody: document.getElementById('excelGridBody'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+      historyList: document.getElementById('historyList')
+    };
+
+    // ---------------------------------------------------------
+    // 3. Utility Helpers
+    // ---------------------------------------------------------
+    function showToast(message, type = 'success') {
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-800 dark:bg-slate-200 text-white dark:text-slate-900'
+          : 'bg-excel-600 text-white';
+
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center justify-center text-center opacity-0 translate-y-2 transition-all duration-300 ${colors}`;
+      toast.textContent = message;
+      el.toastContainer.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('opacity-0', 'translate-y-2');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    function formatNumber(num, maxDecimals = 4) {
+      if (isNaN(num)) return '0';
+      return Number(num).toLocaleString('en-US', {
+        minimumFractionDigits: Math.min(2, maxDecimals),
+        maximumFractionDigits: maxDecimals
+      });
+    }
+
+    function getCurrencyMeta(code) {
+      return CURRENCIES.find(c => c.code === code) || { code, name: code, symbol: code, flag: '🌐' };
+    }
+
+    function cellRef(col, row) {
+      return `${COLS[col] || 'A'}${row + 1}`;
+    }
+
+    function copyTextFallback(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 4. Live Exchange Rate Fetching (Fast Primary + Backup)
+    // ---------------------------------------------------------
+    async function fetchRates(baseCurrency) {
+      el.refreshIcon.classList.add('spin-once');
+      setTimeout(() => el.refreshIcon.classList.remove('spin-once'), 600);
+
+      const base = encodeURIComponent(baseCurrency);
+      const endpoints = [
+        {
+          url: `https://api.exchangerate-api.com/v4/latest/${base}`,
+          label: 'Live API • exchangerate-api.com',
+          parse: (data) => (data && data.rates ? data.rates : null)
+        },
+        {
+          url: `https://open.er-api.com/v6/latest/${base}`,
+          label: 'Live API • open.er-api.com',
+          parse: (data) => (data && data.result === 'success' && data.rates ? data.rates : null)
+        }
+      ];
+
+      let loaded = false;
+
+      for (const ep of endpoints) {
+        try {
+          const res = await fetch(ep.url);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          const rates = ep.parse(data);
+          if (rates) {
+            state.rates = rates;
+            state.isFallback = false;
+            state.lastUpdated = new Date();
+            el.sourceLabel.textContent = ep.label;
+            el.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            loaded = true;
+            break;
+          }
+        } catch (err) {
+          // Try next endpoint in list
+        }
+      }
+
+      if (!loaded) {
+        // Rebase fallback rates relative to requested baseCurrency
+        const baseUsd = FALLBACK_USD_RATES[baseCurrency] || 1;
+        const computed = {};
+        for (const [code, val] of Object.entries(FALLBACK_USD_RATES)) {
+          computed[code] = val / baseUsd;
+        }
+        state.rates = computed;
+        state.isFallback = true;
+        state.lastUpdated = new Date();
+        el.sourceLabel.textContent = 'Offline / Cached Rates';
+        el.statusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        showToast('Using cached fallback rates (offline or API unavailable).', 'info');
+      }
+
+      renderAll();
+    }
+
+    // ---------------------------------------------------------
+    // 5. Rendering Functions
+    // ---------------------------------------------------------
+    function populateSelects() {
+      const optionsHtml = CURRENCIES.map(
+        c => `<option value="${c.code}">${c.flag} ${c.code} — ${c.name}</option>`
+      ).join('');
+      el.fromSelect.innerHTML = optionsHtml;
+      el.toSelect.innerHTML = optionsHtml;
+      el.fromSelect.value = state.from;
+      el.toSelect.value = state.to;
+    }
+
+    function renderConverter() {
+      const fromMeta = getCurrencyMeta(state.from);
+      const amount = parseFloat(el.amountInput.value);
+      state.amount = isNaN(amount) ? 0 : amount;
+
+      const rate = state.rates[state.to] ?? 1;
+      const inverse = rate > 0 ? 1 / rate : 0;
+      const converted = state.amount * rate;
+
+      el.fromSymbol.textContent = fromMeta.symbol;
+      el.resultSubtitle.textContent = `${formatNumber(state.amount, 2)} ${state.from} =`;
+      el.resultValue.textContent = formatNumber(converted, 2);
+      el.resultCode.textContent = state.to;
+      el.rateLine.textContent = `1 ${state.from} = ${formatNumber(rate, 4)} ${state.to}`;
+      el.inverseLine.textContent = `1 ${state.to} = ${formatNumber(inverse, 6)} ${state.from}`;
+      el.popularBaseLabel.textContent = state.from;
+
+      if (state.lastUpdated) {
+        el.lastUpdated.textContent = `Updated ${state.lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+      }
+    }
+
+    function renderPopularTable() {
+      const amount = state.amount || 1;
+      const list = POPULAR_CODES.filter(c => c !== state.from).slice(0, 6);
+
+      el.popularTableBody.innerHTML = list.map(code => {
+        const meta = getCurrencyMeta(code);
+        const rate = state.rates[code] ?? 0;
+        const converted = amount * rate;
+        const isSelected = code === state.to;
+        return `
+          <tr data-code="${code}" class="cursor-pointer transition-colors hover:bg-excel-50/70 dark:hover:bg-excel-500/10 ${isSelected ? 'bg-excel-50/60 dark:bg-excel-500/15 font-semibold' : ''}">
+            <td class="py-2 pr-2">
+              <div class="flex items-center gap-1.5">
+                <span>${meta.flag}</span>
+                <span class="font-semibold text-slate-800 dark:text-slate-100">${code}</span>
+              </div>
+            </td>
+            <td class="py-2 px-2 text-right font-mono text-slate-600 dark:text-slate-300">${formatNumber(rate, 4)}</td>
+            <td class="py-2 pl-2 text-right font-mono text-excel-700 dark:text-emerald-300">${formatNumber(converted, 2)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      el.popularTableBody.querySelectorAll('tr').forEach(row => {
+        row.addEventListener('click', () => {
+          state.to = row.dataset.code;
+          el.toSelect.value = state.to;
+          renderAll();
+        });
+      });
+    }
+
+    function renderGrid() {
+      const activeRef = cellRef(state.activeCell.col, state.activeCell.row);
+      el.activeCellLabel.textContent = activeRef;
+      el.formulaCellAddress.textContent = activeRef;
+
+      const activeData = state.grid[activeRef];
+      el.formulaBarContent.textContent = activeData ? (activeData.formula || activeData.value) : '';
+
+      let html = '';
+      for (let r = 0; r < ROWS; r++) {
+        html += `<tr>`;
+        html += `<td class="border-b border-r border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800/70 text-slate-400 text-center py-2 select-none font-sans">${r + 1}</td>`;
+        for (let c = 0; c < COLS.length; c++) {
+          const ref = cellRef(c, r);
+          const isActive = c === state.activeCell.col && r === state.activeCell.row;
+          const cellObj = state.grid[ref];
+          const displayVal = cellObj ? cellObj.value : '';
+          const activeClasses = isActive
+            ? 'ring-2 ring-inset ring-excel-500 bg-excel-50/40 dark:bg-excel-500/15'
+            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40';
+          html += `
+            <td data-col="${c}" data-row="${r}" class="border-b border-r border-slate-200 dark:border-slate-700 px-2.5 py-2 cursor-cell truncate max-w-[140px] ${activeClasses}">
+              ${displayVal}
+            </td>`;
+        }
+        html += `</tr>`;
+      }
+      el.excelGridBody.innerHTML = html;
+
+      el.excelGridBody.querySelectorAll('td[data-col]').forEach(td => {
+        td.addEventListener('click', () => {
+          state.activeCell = {
+            col: parseInt(td.dataset.col, 10),
+            row: parseInt(td.dataset.row, 10)
+          };
+          renderGrid();
+        });
+      });
+    }
+
+    function renderHistory() {
+      if (state.history.length === 0) {
+        el.historyList.innerHTML = `<li class="py-6 text-center text-xs text-slate-400">Conversions you insert or log will appear here.</li>`;
+        return;
+      }
+
+      el.historyList.innerHTML = state.history.map((item, idx) => `
+        <li data-idx="${idx}" class="py-2.5 flex items-center justify-between gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/50 px-2 -mx-2 rounded-lg cursor-pointer transition-colors">
+          <div>
+            <span class="font-semibold text-slate-800 dark:text-slate-100">${formatNumber(item.amount, 2)} ${item.from}</span>
+            <span class="text-slate-400 mx-1">→</span>
+            <span class="font-semibold text-excel-600 dark:text-emerald-400 font-mono">${formatNumber(item.converted, 2)} ${item.to}</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-mono shrink-0">${item.time}</span>
+        </li>
+      `).join('');
+
+      el.historyList.querySelectorAll('li[data-idx]').forEach(li => {
+        li.addEventListener('click', () => {
+          const item = state.history[parseInt(li.dataset.idx, 10)];
+          if (!item) return;
+          state.from = item.from;
+          state.to = item.to;
+          state.amount = item.amount;
+          el.fromSelect.value = item.from;
+          el.toSelect.value = item.to;
+          el.amountInput.value = item.amount;
+          fetchRates(state.from);
+        });
+      });
+    }
+
+    function renderAll() {
+      renderConverter();
+      renderPopularTable();
+      renderGrid();
+      renderHistory();
+    }
+
+    // ---------------------------------------------------------
+    // 6. Excel Actions & History Logging
+    // ---------------------------------------------------------
+    function logHistory() {
+      const rate = state.rates[state.to] ?? 1;
+      const converted = state.amount * rate;
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      state.history.unshift({
+        from: state.from,
+        to: state.to,
+        amount: state.amount,
+        converted,
+        rate,
+        time
+      });
+      if (state.history.length > 20) state.history.pop();
+      renderHistory();
+    }
+
+    async function insertToActiveCell() {
+      const rate = state.rates[state.to] ?? 1;
+      const converted = Number((state.amount * rate).toFixed(2));
+      const formula = `=${state.amount}*${rate.toFixed(6)}`;
+      const ref = cellRef(state.activeCell.col, state.activeCell.row);
+
+      if (state.inExcelHost && typeof Excel !== 'undefined') {
+        try {
+          await Excel.run(async (context) => {
+            const range = context.workbook.getSelectedRange();
+            range.formulas = [[formula]];
+            range.load('address');
+            await context.sync();
+            showToast(`Inserted formula into Excel (${range.address})`, 'success');
+          });
+        } catch (e) {
+          showToast('Could not write to Excel cell.', 'error');
+        }
+      } else {
+        state.grid[ref] = { value: converted.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), formula };
+        renderGrid();
+        showToast(`Inserted ${converted.toLocaleString()} ${state.to} into ${ref}`, 'success');
+      }
+      logHistory();
+    }
+
+    async function insertConversionTable() {
+      const rows = [
+        ['Base', 'Target', 'Rate', `Amount (${state.from})`],
+      ];
+      const list = POPULAR_CODES.filter(c => c !== state.from).slice(0, 6);
+      list.forEach(code => {
+        const rate = state.rates[code] ?? 0;
+        rows.push([
+          state.from,
+          code,
+          rate.toFixed(4),
+          (state.amount * rate).toFixed(2)
+        ]);
+      });
+
+      if (state.inExcelHost && typeof Excel !== 'undefined') {
+        try {
+          await Excel.run(async (context) => {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+            const range = sheet.getRangeByIndexes(0, 0, rows.length, 4);
+            range.values = rows;
+            range.format.autofitColumns();
+            await context.sync();
+            showToast('Inserted live conversion table into Sheet!', 'success');
+          });
+        } catch (e) {
+          showToast('Failed to insert table into Excel.', 'error');
+        }
+      } else {
+        state.grid = {};
+        rows.forEach((rowArr, r) => {
+          rowArr.forEach((val, c) => {
+            if (r < ROWS && c < COLS.length) {
+              const ref = cellRef(c, r);
+              state.grid[ref] = { value: val, formula: r > 0 && c === 3 ? `=${state.amount}*C${r + 1}` : val };
+            }
+          });
+        });
+        state.activeCell = { col: 0, row: 0 };
+        renderGrid();
+        showToast('Inserted conversion table into Sheet1 preview!', 'success');
+      }
+      logHistory();
+    }
+
+    function copyFormula() {
+      const rate = state.rates[state.to] ?? 1;
+      const formula = `=${state.amount}*${rate.toFixed(6)}  /* ${state.from} to ${state.to} */`;
+      const ok = copyTextFallback(`=${state.amount}*${rate.toFixed(6)}`);
+      if (ok) {
+        showToast(`Copied Excel formula: =${state.amount}*${rate.toFixed(6)}`, 'info');
+      } else {
+        showToast('Copy failed. Please copy manually.', 'error');
+      }
+    }
+
+    // ---------------------------------------------------------
+    // 7. Event Listeners & Init
+    // ---------------------------------------------------------
+    el.amountInput.addEventListener('input', () => {
+      renderConverter();
+      renderPopularTable();
+    });
+
+    el.fromSelect.addEventListener('change', (e) => {
+      state.from = e.target.value;
+      fetchRates(state.from);
+    });
+
+    el.toSelect.addEventListener('change', (e) => {
+      state.to = e.target.value;
+      renderAll();
+    });
+
+    el.swapBtn.addEventListener('click', () => {
+      el.swapBtn.classList.toggle('rotated');
+      const tmp = state.from;
+      state.from = state.to;
+      state.to = tmp;
+      el.fromSelect.value = state.from;
+      el.toSelect.value = state.to;
+      fetchRates(state.from);
+    });
+
+    el.refreshBtn.addEventListener('click', () => fetchRates(state.from));
+    el.insertCellBtn.addEventListener('click', insertToActiveCell);
+    el.insertTableBtn.addEventListener('click', insertConversionTable);
+    el.copyFormulaBtn.addEventListener('click', copyFormula);
+
+    el.clearSheetBtn.addEventListener('click', () => {
+      state.grid = {};
+      renderGrid();
+      showToast('Preview grid cleared.', 'info');
+    });
+
+    el.clearHistoryBtn.addEventListener('click', () => {
+      state.history = [];
+      renderHistory();
+      showToast('History cleared.', 'info');
+    });
+
+    el.themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    // Detect Office.js host gracefully
+    if (typeof Office !== 'undefined' && Office.onReady) {
+      Office.onReady((info) => {
+        if (info.host === Office.HostType.Excel) {
+          state.inExcelHost = true;
+          el.officeBadgeText.textContent = 'Connected to Excel';
+        }
+      });
+    }
+
+    // Bootstrap
+    populateSelects();
+    fetchRates(state.from);
+  </script>
+</body>
+</html>
