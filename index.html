@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FX Live • Excel Currency Converter</title>
+  <!-- Office.js Library (Required for Excel Desktop & Web) -->
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js" type="text/javascript"></script>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Inter Font -->
+  <!-- Inter & JetBrains Mono Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -36,7 +38,6 @@
   </script>
 
   <style>
-    /* Subtle custom scrollbars for narrow Task Pane feel */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 9999px; }
@@ -59,7 +60,7 @@
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen font-sans antialiased transition-colors duration-200">
 
-  <!-- Toast Notification Container (replaces alert()) -->
+  <!-- Toast Notification Container -->
   <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[calc(100%-2rem)] max-w-sm"></div>
 
   <!-- App Shell -->
@@ -68,7 +69,6 @@
     <header class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-200 dark:border-slate-800">
       <div class="flex items-center gap-2.5">
         <div class="w-9 h-9 rounded-xl bg-excel-500 text-white flex items-center justify-center shadow-sm shadow-excel-500/30 shrink-0">
-          <!-- Simple Excel-inspired grid + FX icon -->
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M9 3v18" />
@@ -86,7 +86,6 @@
       </div>
 
       <div class="flex items-center gap-2">
-        <!-- View Hint / Mode Indicator -->
         <button id="refreshBtn" title="Refresh live rates" class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm">
           <svg id="refreshIcon" class="w-3.5 h-3.5 text-excel-500" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -94,13 +93,10 @@
           <span class="hidden sm:inline">Refresh</span>
         </button>
 
-        <!-- Theme Toggle -->
         <button id="themeToggle" title="Toggle Light/Dark Mode" class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shadow-sm">
-          <!-- Sun Icon -->
           <svg id="sunIcon" class="w-4 h-4 text-amber-500 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
           </svg>
-          <!-- Moon Icon -->
           <svg id="moonIcon" class="w-4 h-4 text-slate-600 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
           </svg>
@@ -108,18 +104,17 @@
       </div>
     </header>
 
-    <!-- Main Responsive Grid (stacks cleanly in narrow Task Pane, side-by-side on desktop) -->
+    <!-- Main Responsive Grid -->
     <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
       <!-- Left Column: Task Pane Core Converter -->
       <section class="lg:col-span-5 flex flex-col gap-4">
-        <!-- Converter Card -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-5">
           <!-- Status Row -->
           <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-3">
             <div class="flex items-center gap-1.5">
               <span id="statusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span id="sourceLabel">Live API • open.er-api.com</span>
+              <span id="sourceLabel">Live API • exchangerate-api.com</span>
             </div>
             <span id="lastUpdated">Updating...</span>
           </div>
@@ -128,7 +123,7 @@
           <div class="mb-3">
             <label for="amountInput" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">Amount</label>
             <div class="relative">
-              <span id="fromSymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 select-none">$</span>
+              <span id="fromSymbol" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400 select-none">﷼</span>
               <input
                 id="amountInput"
                 type="number"
@@ -162,7 +157,7 @@
 
           <!-- Converted Result Banner -->
           <div class="rounded-xl bg-gradient-to-br from-excel-50 to-emerald-50/40 dark:from-excel-500/15 dark:to-slate-800/60 border border-excel-500/20 p-4 mb-4">
-            <div class="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1" id="resultSubtitle">100 USD =</div>
+            <div class="text-xs font-medium text-slate-600 dark:text-slate-400 mb-1" id="resultSubtitle">100 SAR =</div>
             <div class="flex items-baseline justify-between gap-2 flex-wrap">
               <div id="resultValue" class="text-2xl sm:text-3xl font-bold tracking-tight text-excel-700 dark:text-emerald-300 font-mono break-all">--</div>
               <span id="resultCode" class="text-sm font-semibold text-excel-600 dark:text-emerald-400">PKR</span>
@@ -170,11 +165,52 @@
             <div class="mt-2.5 pt-2.5 border-t border-excel-500/15 flex flex-col gap-1 text-[11px] font-mono text-slate-600 dark:text-slate-300">
               <div class="flex justify-between">
                 <span>Rate:</span>
-                <span id="rateLine">1 USD = -- PKR</span>
+                <span id="rateLine">1 SAR = -- PKR</span>
               </div>
               <div class="flex justify-between text-slate-500 dark:text-slate-400">
                 <span>Inverse:</span>
-                <span id="inverseLine">1 PKR = -- USD</span>
+                <span id="inverseLine">1 PKR = -- SAR</span>
+              </div>
+            </div>
+
+            <!-- Manual / Custom Rate Override -->
+            <div class="mt-2.5 pt-2.5 border-t border-excel-500/15">
+              <div class="flex items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <input
+                    id="useManualRateChk"
+                    type="checkbox"
+                    class="rounded border-slate-300 text-excel-500 focus:ring-excel-500"
+                  />
+                  <span class="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                    Use Custom Rate
+                  </span>
+                </label>
+                <button id="clearManualRateBtn" type="button" class="hidden text-[10px] font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                  Reset to Live
+                </button>
+              </div>
+              <div id="manualRateContainer" class="hidden mt-2">
+                <div class="flex items-center gap-1.5">
+                  <input
+                    id="manualRateInput"
+                    type="number"
+                    step="any"
+                    min="0"
+                    placeholder="e.g. 73.99"
+                    class="w-full px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-excel-500/25 dark:border-slate-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500"
+                  />
+                  <select
+                    id="manualRateMode"
+                    class="px-2 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-excel-500/25 dark:border-slate-700 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 shrink-0 cursor-pointer"
+                  >
+                    <option value="inverse">1 ﷼ = ? Rs</option>
+                    <option value="direct">1 Rs = ? ﷼</option>
+                  </select>
+                </div>
+                <p id="manualRateHint" class="mt-1 text-[10px] text-slate-500 dark:text-slate-400">
+                  PKR → SAR ke liye <strong>73.99</strong> likhein aur <strong>1 ﷼ = ? Rs</strong> rakhein.
+                </p>
               </div>
             </div>
           </div>
@@ -210,7 +246,7 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-              Live Rates vs 1 <span id="popularBaseLabel" class="text-excel-600 dark:text-emerald-400">USD</span>
+              Live Rates vs 1 <span id="popularBaseLabel" class="text-excel-600 dark:text-emerald-400">SAR</span>
             </h2>
             <span class="text-[10px] text-slate-400">Tap row to select</span>
           </div>
@@ -231,9 +267,7 @@
 
       <!-- Right Column: Simulated Excel Sheet + Conversion History -->
       <section class="lg:col-span-7 flex flex-col gap-4">
-        <!-- Mini Excel Grid Simulator -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-          <!-- Mock Excel Ribbon / Formula Bar -->
           <div class="bg-excel-500 text-white px-4 py-2.5 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <span class="text-xs font-bold tracking-wide">Sheet1 • Live Excel Preview</span>
@@ -242,7 +276,6 @@
             <button id="clearSheetBtn" class="text-[11px] font-medium px-2 py-1 rounded bg-white/15 hover:bg-white/25 transition-colors">Clear Grid</button>
           </div>
 
-          <!-- Formula Bar -->
           <div class="flex items-center gap-2 px-3 py-2 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-200 dark:border-slate-700 text-xs">
             <div id="formulaCellAddress" class="px-2 py-1 rounded bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-mono font-semibold text-slate-700 dark:text-slate-200 min-w-[42px] text-center">A1</div>
             <div class="text-slate-400 font-serif italic font-bold px-1 select-none">fx</div>
@@ -251,7 +284,6 @@
             </div>
           </div>
 
-          <!-- Spreadsheet Grid -->
           <div class="overflow-x-auto">
             <table id="excelGrid" class="w-full border-collapse text-xs font-mono">
               <thead>
@@ -287,9 +319,6 @@
   </div>
 
   <script>
-    // ---------------------------------------------------------
-    // 1. Currency Metadata & Offline Fallback Rates (vs USD)
-    // ---------------------------------------------------------
     const CURRENCIES = [
       { code: 'USD', name: 'US Dollar', symbol: '$', flag: '🇺🇸' },
       { code: 'PKR', name: 'Pakistani Rupee', symbol: 'Rs', flag: '🇵🇰' },
@@ -322,9 +351,6 @@
       TRY: 34.80
     };
 
-    // ---------------------------------------------------------
-    // 2. App State & DOM References
-    // ---------------------------------------------------------
     const COLS = ['A', 'B', 'C', 'D'];
     const ROWS = 8;
 
@@ -360,6 +386,11 @@
       resultCode: document.getElementById('resultCode'),
       rateLine: document.getElementById('rateLine'),
       inverseLine: document.getElementById('inverseLine'),
+      useManualRateChk: document.getElementById('useManualRateChk'),
+      manualRateContainer: document.getElementById('manualRateContainer'),
+      manualRateInput: document.getElementById('manualRateInput'),
+      manualRateMode: document.getElementById('manualRateMode'),
+      clearManualRateBtn: document.getElementById('clearManualRateBtn'),
       insertCellBtn: document.getElementById('insertCellBtn'),
       activeCellLabel: document.getElementById('activeCellLabel'),
       insertTableBtn: document.getElementById('insertTableBtn'),
@@ -374,9 +405,6 @@
       historyList: document.getElementById('historyList')
     };
 
-    // ---------------------------------------------------------
-    // 3. Utility Helpers
-    // ---------------------------------------------------------
     function showToast(message, type = 'success') {
       const toast = document.createElement('div');
       const colors = type === 'error'
@@ -415,6 +443,21 @@
       return `${COLS[col] || 'A'}${row + 1}`;
     }
 
+    function getEffectiveRate() {
+      const liveRate = state.rates[state.to] ?? 1;
+      if (!el.useManualRateChk.checked) {
+        el.clearManualRateBtn.classList.add('hidden');
+        return liveRate;
+      }
+      const raw = parseFloat(el.manualRateInput.value);
+      if (!isNaN(raw) && raw > 0) {
+        el.clearManualRateBtn.classList.remove('hidden');
+        return el.manualRateMode.value === 'inverse' ? (1 / raw) : raw;
+      }
+      el.clearManualRateBtn.classList.add('hidden');
+      return liveRate;
+    }
+
     function copyTextFallback(text) {
       try {
         const ta = document.createElement('textarea');
@@ -432,9 +475,6 @@
       }
     }
 
-    // ---------------------------------------------------------
-    // 4. Live Exchange Rate Fetching (Fast Primary + Backup)
-    // ---------------------------------------------------------
     async function fetchRates(baseCurrency) {
       el.refreshIcon.classList.add('spin-once');
       setTimeout(() => el.refreshIcon.classList.remove('spin-once'), 600);
@@ -471,12 +511,11 @@
             break;
           }
         } catch (err) {
-          // Try next endpoint in list
+          // Try next endpoint
         }
       }
 
       if (!loaded) {
-        // Rebase fallback rates relative to requested baseCurrency
         const baseUsd = FALLBACK_USD_RATES[baseCurrency] || 1;
         const computed = {};
         for (const [code, val] of Object.entries(FALLBACK_USD_RATES)) {
@@ -493,9 +532,6 @@
       renderAll();
     }
 
-    // ---------------------------------------------------------
-    // 5. Rendering Functions
-    // ---------------------------------------------------------
     function populateSelects() {
       const optionsHtml = CURRENCIES.map(
         c => `<option value="${c.code}">${c.flag} ${c.code} — ${c.name}</option>`
@@ -508,12 +544,19 @@
 
     function renderConverter() {
       const fromMeta = getCurrencyMeta(state.from);
+      const toMeta = getCurrencyMeta(state.to);
       const amount = parseFloat(el.amountInput.value);
       state.amount = isNaN(amount) ? 0 : amount;
 
-      const rate = state.rates[state.to] ?? 1;
+      const rate = getEffectiveRate();
       const inverse = rate > 0 ? 1 / rate : 0;
       const converted = state.amount * rate;
+
+      // Update custom rate dropdown labels dynamically with actual currency symbols
+      const invOpt = el.manualRateMode.querySelector('option[value="inverse"]');
+      const dirOpt = el.manualRateMode.querySelector('option[value="direct"]');
+      if (invOpt) invOpt.textContent = `1 ${toMeta.symbol} = ? ${fromMeta.symbol}`;
+      if (dirOpt) dirOpt.textContent = `1 ${fromMeta.symbol} = ? ${toMeta.symbol}`;
 
       el.fromSymbol.textContent = fromMeta.symbol;
       el.resultSubtitle.textContent = `${formatNumber(state.amount, 2)} ${state.from} =`;
@@ -639,11 +682,8 @@
       renderHistory();
     }
 
-    // ---------------------------------------------------------
-    // 6. Excel Actions & History Logging
-    // ---------------------------------------------------------
     function logHistory() {
-      const rate = state.rates[state.to] ?? 1;
+      const rate = getEffectiveRate();
       const converted = state.amount * rate;
       const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       state.history.unshift({
@@ -659,7 +699,7 @@
     }
 
     async function insertToActiveCell() {
-      const rate = state.rates[state.to] ?? 1;
+      const rate = getEffectiveRate();
       const converted = Number((state.amount * rate).toFixed(2));
       const formula = `=${state.amount}*${rate.toFixed(6)}`;
       const ref = cellRef(state.activeCell.col, state.activeCell.row);
@@ -730,8 +770,7 @@
     }
 
     function copyFormula() {
-      const rate = state.rates[state.to] ?? 1;
-      const formula = `=${state.amount}*${rate.toFixed(6)}  /* ${state.from} to ${state.to} */`;
+      const rate = getEffectiveRate();
       const ok = copyTextFallback(`=${state.amount}*${rate.toFixed(6)}`);
       if (ok) {
         showToast(`Copied Excel formula: =${state.amount}*${rate.toFixed(6)}`, 'info');
@@ -740,12 +779,33 @@
       }
     }
 
-    // ---------------------------------------------------------
-    // 7. Event Listeners & Init
-    // ---------------------------------------------------------
     el.amountInput.addEventListener('input', () => {
       renderConverter();
       renderPopularTable();
+    });
+
+    el.useManualRateChk.addEventListener('change', () => {
+      if (el.useManualRateChk.checked) {
+        el.manualRateContainer.classList.remove('hidden');
+        el.manualRateInput.focus();
+      } else {
+        el.manualRateContainer.classList.add('hidden');
+        el.manualRateInput.value = '';
+        el.clearManualRateBtn.classList.add('hidden');
+      }
+      renderConverter();
+    });
+
+    el.manualRateInput.addEventListener('input', renderConverter);
+    el.manualRateMode.addEventListener('change', renderConverter);
+
+    el.clearManualRateBtn.addEventListener('click', () => {
+      el.useManualRateChk.checked = false;
+      el.manualRateContainer.classList.add('hidden');
+      el.manualRateInput.value = '';
+      el.clearManualRateBtn.classList.add('hidden');
+      renderConverter();
+      showToast('Switched back to live API rate.', 'info');
     });
 
     el.fromSelect.addEventListener('change', (e) => {
@@ -789,7 +849,6 @@
       document.documentElement.classList.toggle('dark');
     });
 
-    // Detect Office.js host gracefully
     if (typeof Office !== 'undefined' && Office.onReady) {
       Office.onReady((info) => {
         if (info.host === Office.HostType.Excel) {
@@ -799,7 +858,6 @@
       });
     }
 
-    // Bootstrap
     populateSelects();
     fetchRates(state.from);
   </script>
