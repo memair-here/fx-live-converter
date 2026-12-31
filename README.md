@@ -1,14 +1,18 @@
 FX Live Converter — Excel Add-in
 
-A lightweight, real-time currency converter sidebar (Task Pane Add-in) for Microsoft Excel (Desktop & Web), built with HTML, Tailwind CSS, and Office.js.
+A lightweight, real-time multi-currency converter sidebar (Task Pane Add-in) for Microsoft Excel (Desktop & Web), built with HTML, Tailwind CSS, and Office.js.
 
 Live Demo: https://memair-here.github.io/fx-live-converter/
 
 Features
 
+Multi-Currency Support (26+ Global Currencies): Supports major and regional currencies including SGD, USD, PKR, SAR, AED, EUR, GBP, QAR, KWD, OMR, BHD, MYR, THB, INR, BDT, LKR, CAD, AUD, NZD, CHF, JPY, CNY, HKD, KRW, TRY, and EGP.
+
 Live Exchange Rates: Fetches real-time rates automatically from exchangerate-api.com with open.er-api.com as a backup and cached offline fallback.
 
 Custom / Manual Rate Override: Optional checkbox to enter a custom agreed rate (e.g., bank or vendor rate like 1 ﷼ = 73.99 Rs). Dropdown options update dynamically with actual currency symbols.
+
+Clean, Compact UI: Dropdown selectors display only the flag and currency code (no text cutoff in narrow Excel sidebars), with the full currency name shown clearly underneath.
 
 One-Click Excel Integration:
 
@@ -23,10 +27,6 @@ Interactive Simulator: Includes a built-in Sheet1 preview grid when opened outsi
 Popular Rates & History: Quick-select table for major currencies and a recent conversions log.
 
 Dark & Light Mode: Toggle between clean light and dark themes.
-
-Supported Currencies
-
-USD, PKR, SAR, AED, EUR, GBP, INR, CAD, AUD, JPY, CNY, TRY
 
 How to Install in Excel
 
