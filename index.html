@@ -131,27 +131,29 @@
                 step="any"
                 min="0"
                 value="100"
-                class="w-full pl-9 pr-4 py-2.5 text-lg font-bold rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 transition-all"
+                class="w-full pl-10 pr-4 py-2.5 text-lg font-bold rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 transition-all"
               />
             </div>
           </div>
 
-          <!-- Currency Selectors + Swap -->
-          <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-2 mb-4">
-            <div>
+          <!-- Currency Selectors + Swap (Clean Code-Only Buttons + Full Name Below) -->
+          <div class="grid grid-cols-[1fr_auto_1fr] items-start gap-2 mb-4">
+            <div class="min-w-0">
               <label for="fromCurrency" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">From</label>
               <select id="fromCurrency" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 cursor-pointer"></select>
+              <p id="fromFullName" class="mt-1 px-1 text-[10px] font-medium text-slate-500 dark:text-slate-400 leading-tight">Saudi Riyal</p>
             </div>
 
-            <button id="swapBtn" title="Swap currencies" class="swap-rotate mb-0.5 w-10 h-10 rounded-xl bg-excel-50 dark:bg-excel-500/15 text-excel-600 dark:text-emerald-300 border border-excel-500/20 hover:bg-excel-100 dark:hover:bg-excel-500/25 flex items-center justify-center transition-colors shrink-0">
+            <button id="swapBtn" title="Swap currencies" class="swap-rotate mt-6 w-10 h-10 rounded-xl bg-excel-50 dark:bg-excel-500/15 text-excel-600 dark:text-emerald-300 border border-excel-500/20 hover:bg-excel-100 dark:hover:bg-excel-500/25 flex items-center justify-center transition-colors shrink-0">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
               </svg>
             </button>
 
-            <div>
+            <div class="min-w-0">
               <label for="toCurrency" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">To</label>
               <select id="toCurrency" class="w-full px-2.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-excel-500/40 focus:border-excel-500 cursor-pointer"></select>
+              <p id="toFullName" class="mt-1 px-1 text-[10px] font-medium text-slate-500 dark:text-slate-400 leading-tight">Pakistani Rupee</p>
             </div>
           </div>
 
@@ -324,31 +326,59 @@
       { code: 'PKR', name: 'Pakistani Rupee', symbol: 'Rs', flag: '🇵🇰' },
       { code: 'SAR', name: 'Saudi Riyal', symbol: '﷼', flag: '🇸🇦' },
       { code: 'AED', name: 'UAE Dirham', symbol: 'د.إ', flag: '🇦🇪' },
+      { code: 'SGD', name: 'Singapore Dollar', symbol: 'S$', flag: '🇸🇬' },
       { code: 'EUR', name: 'Euro', symbol: '€', flag: '🇪🇺' },
       { code: 'GBP', name: 'British Pound', symbol: '£', flag: '🇬🇧' },
+      { code: 'QAR', name: 'Qatari Riyal', symbol: 'QR', flag: '🇶🇦' },
+      { code: 'KWD', name: 'Kuwaiti Dinar', symbol: 'KD', flag: '🇰🇼' },
+      { code: 'OMR', name: 'Omani Rial', symbol: 'OMR', flag: '🇴🇲' },
+      { code: 'BHD', name: 'Bahraini Dinar', symbol: 'BD', flag: '🇧🇭' },
+      { code: 'MYR', name: 'Malaysian Ringgit', symbol: 'RM', flag: '🇲🇾' },
+      { code: 'THB', name: 'Thai Baht', symbol: '฿', flag: '🇹🇭' },
       { code: 'INR', name: 'Indian Rupee', symbol: '₹', flag: '🇮🇳' },
+      { code: 'BDT', name: 'Bangladeshi Taka', symbol: '৳', flag: '🇧🇩' },
+      { code: 'LKR', name: 'Sri Lankan Rupee', symbol: 'Rs', flag: '🇱🇰' },
       { code: 'CAD', name: 'Canadian Dollar', symbol: 'C$', flag: '🇨🇦' },
       { code: 'AUD', name: 'Australian Dollar', symbol: 'A$', flag: '🇦🇺' },
+      { code: 'NZD', name: 'New Zealand Dollar', symbol: 'NZ$', flag: '🇳🇿' },
+      { code: 'CHF', name: 'Swiss Franc', symbol: 'CHF', flag: '🇨🇭' },
       { code: 'JPY', name: 'Japanese Yen', symbol: '¥', flag: '🇯🇵' },
       { code: 'CNY', name: 'Chinese Yuan', symbol: '¥', flag: '🇨🇳' },
-      { code: 'TRY', name: 'Turkish Lira', symbol: '₺', flag: '🇹🇷' }
+      { code: 'HKD', name: 'Hong Kong Dollar', symbol: 'HK$', flag: '🇭🇰' },
+      { code: 'KRW', name: 'South Korean Won', symbol: '₩', flag: '🇰🇷' },
+      { code: 'TRY', name: 'Turkish Lira', symbol: '₺', flag: '🇹🇷' },
+      { code: 'EGP', name: 'Egyptian Pound', symbol: 'E£', flag: '🇪🇬' }
     ];
 
-    const POPULAR_CODES = ['EUR', 'GBP', 'AED', 'SAR', 'PKR', 'INR', 'JPY', 'CAD'];
+    const POPULAR_CODES = ['USD', 'EUR', 'GBP', 'AED', 'SAR', 'SGD', 'PKR', 'INR'];
 
     const FALLBACK_USD_RATES = {
       USD: 1,
-      PKR: 276.68,
+      PKR: 278.50,
       SAR: 3.75,
       AED: 3.6725,
-      EUR: 0.9364,
-      GBP: 0.7828,
-      INR: 84.50,
-      CAD: 1.40,
-      AUD: 1.54,
-      JPY: 155.20,
-      CNY: 7.25,
-      TRY: 34.80
+      SGD: 1.35,
+      EUR: 0.93,
+      GBP: 0.79,
+      QAR: 3.64,
+      KWD: 0.307,
+      OMR: 0.385,
+      BHD: 0.377,
+      MYR: 4.47,
+      THB: 34.20,
+      INR: 85.10,
+      BDT: 119.50,
+      LKR: 295.00,
+      CAD: 1.43,
+      AUD: 1.59,
+      NZD: 1.76,
+      CHF: 0.895,
+      JPY: 157.00,
+      CNY: 7.29,
+      HKD: 7.77,
+      KRW: 1450.00,
+      TRY: 35.10,
+      EGP: 50.80
     };
 
     const COLS = ['A', 'B', 'C', 'D'];
@@ -380,6 +410,8 @@
       amountInput: document.getElementById('amountInput'),
       fromSelect: document.getElementById('fromCurrency'),
       toSelect: document.getElementById('toCurrency'),
+      fromFullName: document.getElementById('fromFullName'),
+      toFullName: document.getElementById('toFullName'),
       swapBtn: document.getElementById('swapBtn'),
       resultSubtitle: document.getElementById('resultSubtitle'),
       resultValue: document.getElementById('resultValue'),
@@ -533,8 +565,9 @@
     }
 
     function populateSelects() {
+      // Compact text inside select button: flag + code only (no truncation!)
       const optionsHtml = CURRENCIES.map(
-        c => `<option value="${c.code}">${c.flag} ${c.code} — ${c.name}</option>`
+        c => `<option value="${c.code}" title="${c.name}">${c.flag} ${c.code}</option>`
       ).join('');
       el.fromSelect.innerHTML = optionsHtml;
       el.toSelect.innerHTML = optionsHtml;
@@ -551,6 +584,10 @@
       const rate = getEffectiveRate();
       const inverse = rate > 0 ? 1 / rate : 0;
       const converted = state.amount * rate;
+
+      // Update full currency names neatly under each dropdown
+      el.fromFullName.textContent = fromMeta.name;
+      el.toFullName.textContent = toMeta.name;
 
       // Update custom rate dropdown labels dynamically with actual currency symbols
       const invOpt = el.manualRateMode.querySelector('option[value="inverse"]');
